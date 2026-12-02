@@ -1,0 +1,77 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-users-roles-table
+      author: denny hirniak
+      changes:
+        - createTable:
+            tableName: users_roles
+            columns:
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_users_roles_user
+                    references: users(id)
+              - column:
+                  name: role_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_users_roles_role
+                    references: roles(id)
+
+  - changeSet:
+      id: insert-default-roles
+      author: denny hirniak
+      changes:
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: 'ROLE_USER'
+        - insert:
+            tableName: roles
+            columns:
+              - column:
+                  name: name
+                  value: 'ROLE_ADMIN'
+
+  - changeSet:
+      id: insert-admin-user
+      author: denny hirniak
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: username
+                  value: admin
+              - column:
+                  name: password
+                  # BCrypt hash for "Admin1234!"
+                  value: $2a$10$NMKP.hVERiSBm/bAoyFsOOV6IMHTWji2/DUJHiYKfFhb57j5d9OUe
+              - column:
+                  name: email
+                  value: admin@taskmanager.com
+              - column:
+                  name: first_name
+                  value: Super
+              - column:
+                  name: last_name
+                  value: Admin
+              - column:
+                  name: is_deleted
+                  valueBoolean: false
+        - insert:
+            tableName: users_roles
+            columns:
+              - column:
+                  name: user_id
+                  valueComputed: "(SELECT id FROM users WHERE email = 'admin@taskmanager.com')"
+              - column:
+                  name: role_id
+                  valueComputed: "(SELECT id FROM roles WHERE name = 'ROLE_ADMIN')"
