@@ -63,8 +63,9 @@ public class UserController {
             description = "Assigns roles to a user (Admin only)")
     public UserResponseDto updateUserRoles(
             @PathVariable Long id,
-            @RequestBody @Valid UserRoleUpdateRequestDto requestDto
+            @RequestBody @Valid UserRoleUpdateRequestDto requestDto,
+            @AuthenticationPrincipal User currentUser
     ) {
-        return userService.updateUserRoles(id, requestDto);
+        return userService.updateUserRoles(id, requestDto, currentUser.getId());
     }
 }

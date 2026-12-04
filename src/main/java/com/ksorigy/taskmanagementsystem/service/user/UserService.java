@@ -17,5 +17,7 @@ public interface UserService {
 
     void updatePassword(Long userId, UserPasswordUpdateRequestDto requestDto);
 
-    UserResponseDto updateUserRoles(Long userId, UserRoleUpdateRequestDto requestDto);
+    UserResponseDto updateUserRoles(Long userId,
+                                    UserRoleUpdateRequestDto requestDto,
+                                    Long currentUserId);
 }

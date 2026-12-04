@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
@@ -40,8 +41,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({RegistrationException.class, EntityAlreadyExistsException.class})
     public ResponseEntity<Object> handleRegistrationException(
-            RegistrationException registrationException) {
-        return buildErrorResponse(registrationException.getMessage(), HttpStatus.CONFLICT);
+            RuntimeException exception) {
+        return buildErrorResponse(exception.getMessage(), HttpStatus.CONFLICT);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -51,6 +52,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 badCredentialsException.getMessage(),
                 HttpStatus.UNAUTHORIZED
         );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Object> handleIllegalArgumentException(
+            IllegalArgumentException exception) {
+        return buildErrorResponse(exception.getMessage(), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Object> handleAccessDeniedException(AccessDeniedException exception) {
+        return buildErrorResponse(exception.getMessage(), HttpStatus.FORBIDDEN);
     }
 
     private String getErrorMessage(ObjectError e) {
