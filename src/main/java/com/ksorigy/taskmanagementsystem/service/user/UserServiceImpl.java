@@ -17,6 +17,7 @@ import com.ksorigy.taskmanagementsystem.repository.user.UserRepository;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -97,7 +98,13 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponseDto updateUserRoles(Long userId, UserRoleUpdateRequestDto requestDto) {
+    public UserResponseDto updateUserRoles(Long userId,
+                                           UserRoleUpdateRequestDto requestDto,
+                                           Long currentUserId) {
+        if (currentUserId.equals(userId)) {
+            throw new AccessDeniedException("Admin can`t change his own role");
+        }
+
         User user = findUserById(userId);
 
         Set<Role> roles = requestDto.getRoles().stream()
