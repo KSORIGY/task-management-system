@@ -36,10 +36,10 @@ public class Task {
     @Column(length = 2000)
     private String description;
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(255)")
     private TaskPriority priority;
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(255)")
     private TaskStatus status;
     @Column(nullable = false)
     private LocalDate dueDate;
