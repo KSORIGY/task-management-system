@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet: 
+      id: create-tasks-labels-table
+      author: denny hirniak
+      changes:
+        - createTable:
+            tableName: tasks_labels
+            columns:
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_tasks_labels_task
+                    references: tasks(id)
+                    deleteCascade: true
+              - column:
+                  name: label_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_tasks_labels_label
+                    references: labels(id)
+                    deleteCascade: true
