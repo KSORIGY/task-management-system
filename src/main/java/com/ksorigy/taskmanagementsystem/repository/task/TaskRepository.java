@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface TaskRepository extends JpaRepository<Task, Long> {
     Page<Task> findAllByProjectId(Long projectId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"labels", "project", "assignee"})
+    @EntityGraph(attributePaths = {"labels", "project.owner", "assignee"})
     Optional<Task> findById(Long id);
+
+    Page<Task> findAllByAssigneeId(Long assigneeId, Pageable pageable);
 }

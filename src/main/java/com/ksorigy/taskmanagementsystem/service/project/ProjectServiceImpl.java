@@ -8,12 +8,11 @@ import com.ksorigy.taskmanagementsystem.mapper.ProjectMapper;
 import com.ksorigy.taskmanagementsystem.model.Project;
 import com.ksorigy.taskmanagementsystem.model.User;
 import com.ksorigy.taskmanagementsystem.repository.project.ProjectRepository;
-import com.ksorigy.taskmanagementsystem.repository.user.UserRepository;
+import com.ksorigy.taskmanagementsystem.security.AccessValidator;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,19 +21,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
-    private final UserRepository userRepository;
     private final ProjectMapper projectMapper;
+    private final AccessValidator accessValidator;
 
     @Override
-    public ProjectResponseDto createProject(Long ownerId, CreateProjectRequestDto requestDto) {
+    public ProjectResponseDto createProject(User user, CreateProjectRequestDto requestDto) {
         validateDates(requestDto.getStartDate(), requestDto.getEndDate());
 
-        User owner = userRepository.findById(ownerId).orElseThrow(
-                () -> new EntityNotFoundException("Can't find user by id: " + ownerId)
-        );
-
         Project project = projectMapper.toModel(requestDto);
-        project.setOwner(owner);
+        project.setOwner(user);
 
         return projectMapper.toDto(projectRepository.save(project));
     }
@@ -46,39 +41,35 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public ProjectResponseDto getProjectById(Long ownerId, Long projectId) {
-        Project project = findProjectByIdAndCheckOwner(projectId, ownerId);
+    public ProjectResponseDto getProjectById(User user, Long projectId) {
+        Project project = findProjectByIdAndCheckAccess(projectId, user);
         return projectMapper.toDto(project);
     }
 
     @Override
-    public ProjectResponseDto updateProject(Long ownerId,
+    public ProjectResponseDto updateProject(User user,
                                             Long projectId,
                                             UpdateProjectRequestDto requestDto) {
         validateDates(requestDto.getStartDate(), requestDto.getEndDate());
 
-        Project project = findProjectByIdAndCheckOwner(projectId, ownerId);
+        Project project = findProjectByIdAndCheckAccess(projectId, user);
         projectMapper.updateProject(requestDto, project);
 
         return projectMapper.toDto(projectRepository.save(project));
     }
 
     @Override
-    public void deleteProject(Long ownerId, Long projectId) {
-        Project project = findProjectByIdAndCheckOwner(projectId, ownerId);
+    public void deleteProject(User user, Long projectId) {
+        Project project = findProjectByIdAndCheckAccess(projectId, user);
         projectRepository.delete(project);
     }
 
-    private Project findProjectByIdAndCheckOwner(Long projectId, Long ownerId) {
+    private Project findProjectByIdAndCheckAccess(Long projectId, User user) {
         Project project = projectRepository.findById(projectId).orElseThrow(
                 () -> new EntityNotFoundException("Can't find project by id: " + projectId)
         );
 
-        if (!project.getOwner().getId().equals(ownerId)) {
-            throw new AccessDeniedException(
-                    "You do not have permission to access this project");
-        }
-
+        accessValidator.validateProjectAccess(project, user);
         return project;
     }
 

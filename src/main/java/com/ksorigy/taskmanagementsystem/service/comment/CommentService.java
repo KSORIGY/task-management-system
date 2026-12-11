@@ -9,7 +9,7 @@ import org.springframework.data.domain.Pageable;
 public interface CommentService {
     CommentResponseDto createComment(CreateCommentRequestDto requestDto, User user);
 
-    Page<CommentResponseDto> getCommentsByTaskId(Long taskId, Pageable pageable);
+    Page<CommentResponseDto> getCommentsByTaskId(Long taskId, User user, Pageable pageable);
 
     void deleteComment(Long id, User user);
 }

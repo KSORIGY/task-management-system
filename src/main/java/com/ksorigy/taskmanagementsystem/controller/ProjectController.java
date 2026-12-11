@@ -38,7 +38,7 @@ public class ProjectController {
             @AuthenticationPrincipal User currentUser,
             @RequestBody @Valid CreateProjectRequestDto requestDto
     ) {
-        return projectService.createProject(currentUser.getId(), requestDto);
+        return projectService.createProject(currentUser, requestDto);
     }
 
     @GetMapping
@@ -58,7 +58,7 @@ public class ProjectController {
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long id
     ) {
-        return projectService.getProjectById(currentUser.getId(), id);
+        return projectService.getProjectById(currentUser, id);
     }
 
     @PutMapping("/{id}")
@@ -69,7 +69,7 @@ public class ProjectController {
             @PathVariable Long id,
             @RequestBody @Valid UpdateProjectRequestDto requestDto
     ) {
-        return projectService.updateProject(currentUser.getId(), id, requestDto);
+        return projectService.updateProject(currentUser, id, requestDto);
     }
 
     @DeleteMapping("/{id}")
@@ -80,6 +80,6 @@ public class ProjectController {
             @AuthenticationPrincipal User currentUser,
             @PathVariable Long id
     ) {
-        projectService.deleteProject(currentUser.getId(), id);
+        projectService.deleteProject(currentUser, id);
     }
 }

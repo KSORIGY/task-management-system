@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,9 +38,7 @@ public class CommentController {
     )
     public CommentResponseDto createComment(
             @RequestBody @Valid CreateCommentRequestDto requestDto,
-            Authentication authentication) {
-        User user = (User) authentication.getPrincipal();
-
+            @AuthenticationPrincipal User user) {
         return commentService.createComment(requestDto, user);
     }
 
@@ -51,8 +48,10 @@ public class CommentController {
             description = "Get a paginated list of comments of the task"
     )
     public Page<CommentResponseDto> getCommentsByTaskId(
-            @RequestParam Long taskId, Pageable pageable) {
-        return commentService.getCommentsByTaskId(taskId, pageable);
+            @RequestParam Long taskId,
+            @AuthenticationPrincipal User user,
+            Pageable pageable) {
+        return commentService.getCommentsByTaskId(taskId, user, pageable);
     }
 
     @DeleteMapping("/{id}")

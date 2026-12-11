@@ -14,12 +14,15 @@ import com.ksorigy.taskmanagementsystem.repository.label.LabelRepository;
 import com.ksorigy.taskmanagementsystem.repository.project.ProjectRepository;
 import com.ksorigy.taskmanagementsystem.repository.task.TaskRepository;
 import com.ksorigy.taskmanagementsystem.repository.user.UserRepository;
+import com.ksorigy.taskmanagementsystem.security.AccessValidator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,12 +35,12 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
     private final LabelRepository labelRepository;
     private final TaskMapper taskMapper;
+    private final AccessValidator accessValidator;
 
     @Override
-    public TaskResponseDto createTask(CreateTaskRequestDto requestDto) {
-        Project project = projectRepository.findById(requestDto.getProjectId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Can't find project by id: " + requestDto.getProjectId()));
+    public TaskResponseDto createTask(User user, CreateTaskRequestDto requestDto) {
+        Project project = findProjectById(requestDto.getProjectId());
+        accessValidator.validateProjectAccess(project, user);
 
         Task task = taskMapper.toModel(requestDto);
         task.setProject(project);
@@ -49,41 +52,75 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public Page<TaskResponseDto> getTasksByProjectId(Long projectId, Pageable pageable) {
-        if (!projectRepository.existsById(projectId)) {
-            throw new EntityNotFoundException("Can't find project by id: " + projectId);
-        }
+    public Page<TaskResponseDto> getTasksByProjectId(User user,
+                                                     Long projectId,
+                                                     Pageable pageable) {
+        Project project = findProjectById(projectId);
+        accessValidator.validateProjectAccess(project, user);
+
         return taskRepository.findAllByProjectId(projectId, pageable)
                 .map(taskMapper::toDto);
     }
 
     @Override
-    public TaskResponseDto getTaskById(Long id) {
-        return taskMapper.toDto(findTaskById(id));
+    public Page<TaskResponseDto> getMyTasks(Long userId, Pageable pageable) {
+        return taskRepository.findAllByAssigneeId(userId, pageable)
+                .map(taskMapper::toDto);
     }
 
     @Override
-    public TaskResponseDto updateTask(Long id, UpdateTaskRequestDto requestDto) {
+    public TaskResponseDto getTaskById(User user, Long id) {
         Task task = findTaskById(id);
+        accessValidator.validateTaskAccess(task, user);
+
+        return taskMapper.toDto(task);
+    }
+
+    @Override
+    public TaskResponseDto updateTask(User user, Long id, UpdateTaskRequestDto requestDto) {
+        Task task = findTaskById(id);
+        accessValidator.validateTaskAccess(task, user);
+        updateAssignee(task, requestDto.getAssigneeId(), user);
+
         taskMapper.updateTask(task, requestDto);
-        task.setAssignee(findAssignee(requestDto.getAssigneeId()));
         task.setLabels(findLabels(requestDto.getLabelIds()));
 
         return taskMapper.toDto(taskRepository.save(task));
     }
 
     @Override
-    public void deleteTask(Long id) {
-        if (!taskRepository.existsById(id)) {
-            throw new EntityNotFoundException("Can't find task by id: " + id);
-        }
-        taskRepository.deleteById(id);
+    public void deleteTask(User user, Long id) {
+        Task task = findTaskById(id);
+        accessValidator.validateProjectAccess(task.getProject(), user);
+
+        taskRepository.delete(task);
+    }
+
+    private Project findProjectById(Long projectId) {
+        return projectRepository.findById(projectId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Can't find project by id: " + projectId));
     }
 
     private Task findTaskById(Long id) {
         return taskRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Can't find task by id: " + id));
+    }
+
+    private void updateAssignee(Task task, Long newAssigneeId, User user) {
+        Long currentAssigneeId = task.getAssignee() != null
+                ? task.getAssignee().getId()
+                : null;
+        if (Objects.equals(currentAssigneeId, newAssigneeId)) {
+            return;
+        }
+        if (!accessValidator.isProjectOwner(task.getProject(), user)
+                && !accessValidator.isAdmin(user)) {
+            throw new AccessDeniedException(
+                    "Only project owner or admin can change task assignee");
+        }
+        task.setAssignee(findAssignee(newAssigneeId));
     }
 
     private User findAssignee(Long assigneeId) {
